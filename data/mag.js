@@ -19,6 +19,7 @@ window.SORT_DATA["mag"] = {
    "color": "#cf6769",
    "image": "img/mag/mag22.webp",
    "icon": "img/mag/mag22_icon.webp",
+   "autoIcon": true,
    "faceImage": "img/mag/mag22_face.webp",
    "faceRect": {
     "x": -0.19466,
@@ -51,6 +52,7 @@ window.SORT_DATA["mag"] = {
    "color": "#7c91a1",
    "image": "img/mag/mag24.webp",
    "icon": "img/mag/mag24_icon.webp",
+   "autoIcon": true,
    "faceImage": "img/mag/mag24_face.webp",
    "faceRect": {
     "x": -0.283,
@@ -99,6 +101,7 @@ window.SORT_DATA["mag"] = {
    "color": "#6bb3da",
    "image": "img/mag/mag26.webp",
    "icon": "img/mag/mag26_icon.webp",
+   "autoIcon": true,
    "faceImage": "img/mag/mag26_face.webp",
    "faceRect": {
     "x": -0.2384,

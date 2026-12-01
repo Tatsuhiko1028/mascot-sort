@@ -15,6 +15,11 @@ window.SORT_DATA["cf"] = {
   {
    "id": "2025",
    "name": "2025年度"
+  },
+  {
+   "id": "2026",
+   "name": "2026年度",
+   "note": "使用しても良いマスコットを募集中です"
   }
  ],
  "id": "cf",
@@ -753,6 +758,40 @@ window.SORT_DATA["cf"] = {
     "y": -0.07552,
     "w": 0.57792,
     "h": 0.44785
+   }
+  },
+  {
+   "id": "cf47",
+   "name": "つむる",
+   "group": "2026",
+   "official": true,
+   "color": "#75749e",
+   "image": "img/cf/cf47.webp",
+   "icon": "img/cf/cf47_icon.webp",
+   "autoIcon": true,
+   "faceImage": "img/cf/cf47_face.webp",
+   "faceRect": {
+    "x": -0.062,
+    "y": 0.06675,
+    "w": 1.024,
+    "h": 0.6065
+   }
+  },
+  {
+   "id": "cf48",
+   "name": "星明",
+   "group": "2026",
+   "official": true,
+   "color": "#694334",
+   "image": "img/cf/cf48.webp",
+   "icon": "img/cf/cf48_icon.webp",
+   "autoIcon": true,
+   "faceImage": "img/cf/cf48_face.webp",
+   "faceRect": {
+    "x": -0.084,
+    "y": 0.01865,
+    "w": 1.088,
+    "h": 0.6227
    }
   }
  ]

@@ -16,7 +16,7 @@
     tag: 'キャンフェス磁石祭マスコットソート', // ハッシュタグ用（空白・記号なし）
     theme: '#d6453d',
     groups: SERIES.flatMap((s) => s.src.groups.map((g) => ({
-      id: `${s.id}:${g.id}`, name: g.name, series: s.id,
+      id: `${s.id}:${g.id}`, name: g.name, series: s.id, note: g.note,
     }))),
     characters: SERIES.flatMap((s) => s.src.characters.map((c) =>
       Object.assign({}, c, { group: `${s.id}:${c.group}`, series: s.id }))),
@@ -88,7 +88,22 @@
       const label = document.createElement('label');
       label.className = 'chip';
       label.innerHTML = `<input type="checkbox" class="year" value="${g.id}" checked><span>${esc(g.name)}<span class="n">${n}</span></span>`;
-      yearsEl.appendChild(label);
+      if (g.note) {
+        // 補足がある年度は i マークを付け、カーソルを合わせる（スマホはタップ）と説明を出す
+        const wrap = document.createElement('span');
+        wrap.className = 'chip-wrap';
+        wrap.append(label);
+        wrap.insertAdjacentHTML('beforeend',
+          `<button type="button" class="info" aria-label="${esc(g.note)}">i</button>` +
+          `<span class="tip" role="tooltip">${esc(g.note)}</span>`);
+        wrap.querySelector('.info').addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          wrap.classList.toggle('open');
+        });
+        yearsEl.appendChild(wrap);
+      } else {
+        yearsEl.appendChild(label);
+      }
     }
     if (sChars.some((c) => c.official === false)) {
       const label = document.createElement('label');
@@ -114,6 +129,10 @@
     box.sync = sync;
     seriesEl.appendChild(box);
   }
+
+  document.addEventListener('click', () => {
+    document.querySelectorAll('.chip-wrap.open').forEach((w) => w.classList.remove('open'));
+  });
 
   function selectedGroups() {
     return [...seriesEl.querySelectorAll('input.year:checked')].map((i) => i.value);

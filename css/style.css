@@ -289,3 +289,29 @@ input[type=text]:focus { outline: none; border-color: var(--accent); }
 .btn.x-btn { background: #0f1419; border-color: #0f1419; color: #fff; display: inline-flex; align-items: center; gap: 6px; }
 .btn.x-btn:hover { border-color: #0f1419; filter: brightness(1.25); }
 .note a { color: var(--accent); font-weight: 700; }
+
+/* 年度の補足（i マーク） */
+.chip-wrap { position: relative; display: inline-flex; align-items: center; gap: 4px; }
+.info {
+  width: 22px; height: 22px; padding: 0; border-radius: 50%;
+  border: 2px solid currentColor; background: var(--card); color: var(--muted);
+  font: italic 700 13px/1 Georgia, "Times New Roman", serif; cursor: help;
+  display: grid; place-items: center;
+}
+.info:hover, .info:focus-visible, .chip-wrap.open .info { color: var(--c, var(--accent)); outline: none; }
+.tip {
+  position: absolute; left: 0; bottom: calc(100% + 8px); z-index: 10;
+  background: #2a2530; color: #fff; font-size: 12px; font-weight: 700; line-height: 1.5;
+  padding: 6px 10px; border-radius: 8px; white-space: nowrap;
+  box-shadow: 0 4px 14px rgba(0,0,0,.18);
+  opacity: 0; visibility: hidden; transform: translateY(4px);
+  transition: opacity .15s, transform .15s, visibility .15s;
+  pointer-events: none;
+}
+.tip::after {
+  content: ""; position: absolute; top: 100%; left: 18px;
+  border: 6px solid transparent; border-top-color: #2a2530;
+}
+.chip-wrap:hover .tip, .info:focus-visible + .tip, .chip-wrap.open .tip {
+  opacity: 1; visibility: visible; transform: none;
+}
