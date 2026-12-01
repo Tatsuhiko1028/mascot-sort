@@ -398,8 +398,8 @@
     return `${prefs.name.trim() ? prefs.name.trim() + 'の' : ''}推し${data.short}\n${lines.join('\n')}\n#${data.tag}`;
   }
   function siteUrl() {
-    // 末尾の ?s=1 は、Xが以前に保存した（画像なしの）カードを使わず読み直させるため
-    return location.protocol.startsWith('http') ? `${location.origin}${location.pathname}?s=1` : '';
+    // 末尾の ?s=3 は、Xが以前に保存した（画像なしの）カードを使わず読み直させるため
+    return location.protocol.startsWith('http') ? `${location.origin}${location.pathname}?s=3` : '';
   }
   function xIntentUrl() {
     const q = new URLSearchParams({ text: shareText() });
