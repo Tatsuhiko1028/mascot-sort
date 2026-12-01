@@ -140,8 +140,15 @@ button, input { font: inherit; color: inherit; }
 .hero-icons { display: flex; justify-content: center; }
 .hero-icons img {
   width: 56px; height: 56px; border-radius: 50%; object-fit: cover;
-  border: 3px solid var(--bg); background: var(--accent-soft);
+  border: 3px solid var(--bg);
+  background: var(--bg);          /* 読み込み前は背景と同じ色 */
+  opacity: 0;
+  transition: opacity .35s ease, background-color .35s ease;
   margin-left: -10px;
+}
+.hero-icons img.loaded {
+  background: color-mix(in srgb, var(--c, var(--accent)) 30%, white);  /* キャラごとの色（淡く） */
+  opacity: 1;
 }
 .hero-icons img:first-child { margin-left: 0; }
 .resume-text { margin: 0 0 12px; font-weight: 700; }

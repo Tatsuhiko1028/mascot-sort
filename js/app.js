@@ -49,7 +49,13 @@
   $('#brand').textContent = data.title;
   $('#start-title').textContent = data.title;
   $('#hero-icons').innerHTML = shuffle(data.characters.filter((c) => c.official !== false)).slice(0, 7)
-    .map((c) => `<img src="${c.icon}" alt="">`).join('');
+    .map((c) => `<img src="${c.icon}" alt="" style="--c:${c.color}">`).join('');
+  // 読み込みが終わるまでは背景と同じ色にしておき、読み込めたらキャラの色と一緒に表示する
+  document.querySelectorAll('#hero-icons img').forEach((img) => {
+    const done = () => img.classList.add('loaded');
+    if (img.complete && img.naturalWidth) done();
+    else img.addEventListener('load', done, { once: true });
+  });
 
   let sorter = null;
   let state = null; // { groups, entries, mode, thorough, topN, seed, history }
