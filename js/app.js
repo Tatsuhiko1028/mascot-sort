@@ -386,11 +386,49 @@
     }
   });
 
-  $('#btn-share').addEventListener('click', async () => {
+  function shareText() {
     const lines = sorter.ranking.slice(0, 3).map((r) =>
       `${r.rank}位 ${r.ids.map((id) => chars.get(id).name).join('・')}`);
-    const text = `${prefs.name.trim() ? prefs.name.trim() + 'の' : ''}推し${data.short}\n${lines.join('\n')}\n#${data.tag}`;
-    const url = location.protocol.startsWith('http') ? `${location.origin}${location.pathname}` : '';
+    return `${prefs.name.trim() ? prefs.name.trim() + 'の' : ''}推し${data.short}\n${lines.join('\n')}\n#${data.tag}`;
+  }
+  function siteUrl() {
+    return location.protocol.startsWith('http') ? `${location.origin}${location.pathname}` : '';
+  }
+  function xIntentUrl() {
+    const q = new URLSearchParams({ text: shareText() });
+    if (siteUrl()) q.set('url', siteUrl());
+    return `https://x.com/intent/post?${q}`;
+  }
+
+  // Xで共有: 結果画像をクリップボードにコピーしてから、Xの投稿画面を開く
+  $('#btn-x').addEventListener('click', async () => {
+    let copied = false;
+    try {
+      // Safari はクリック直後に write を呼ぶ必要があるので、画像は Promise のまま渡す
+      await navigator.clipboard.write([new ClipboardItem({ 'image/png': toBlob() })]);
+      copied = true;
+    } catch (_) { /* 非対応ブラウザ・ファイル直開きなど */ }
+    const intent = xIntentUrl();
+    const w = window.open(intent, '_blank');
+    if (w) w.opener = null;
+    const el = $('#save-note');
+    el.textContent = copied
+      ? '結果画像をコピーしました。Xの投稿画面で貼り付けて（長押し→ペースト / ⌘V・Ctrl+V）投稿してください。'
+      : '画像をコピーできませんでした。「画像保存」で保存してから、Xの投稿に添付してください。';
+    if (!w) {
+      const a = document.createElement('a');
+      a.href = intent;
+      a.target = '_blank';
+      a.rel = 'noopener';
+      a.textContent = ' Xを開く';
+      el.appendChild(a);
+    }
+    el.hidden = false;
+  });
+
+  $('#btn-share').addEventListener('click', async () => {
+    const text = shareText();
+    const url = siteUrl();
     try {
       const blob = await toBlob();
       const file = new File([blob], `${data.id}-ranking.png`, { type: 'image/png' });
@@ -401,9 +439,7 @@
     } catch (err) {
       if (err && err.name === 'AbortError') return;
     }
-    const q = new URLSearchParams({ text });
-    if (url) q.set('url', url);
-    window.open(`https://x.com/intent/post?${q}`, '_blank', 'noopener');
+    window.open(xIntentUrl(), '_blank', 'noopener');
   });
 
   $('#btn-retry').addEventListener('click', () => {

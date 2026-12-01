@@ -277,3 +277,8 @@ input[type=text]:focus { outline: none; border-color: var(--accent); }
 .series .chip.sub { display: inline-block; margin-top: 8px; }
 .series .chip.sub span { font-size: 13px; }
 .series.single .series-toggle { margin-bottom: 0; }
+
+/* Xで共有 */
+.btn.x-btn { background: #0f1419; border-color: #0f1419; color: #fff; display: inline-flex; align-items: center; gap: 6px; }
+.btn.x-btn:hover { border-color: #0f1419; filter: brightness(1.25); }
+.note a { color: var(--accent); font-weight: 700; }
