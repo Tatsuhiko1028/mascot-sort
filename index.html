@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>キャンフェス・磁石祭 マスコットソート</title>
+<meta name="description" content="2〜4択で好きなマスコットを選んで、推しランキングを作ろう。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&family=Dela+Gothic+One&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css?v=9">
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="./" id="brand">キャンフェス・磁石祭 マスコットソート</a>
+</header>
+
+<main id="app">
+
+  <!-- スタート -->
+  <section class="screen" id="screen-start" hidden>
+    <div class="hero">
+      <div class="hero-icons" id="hero-icons"></div>
+      <h1 id="start-title"></h1>
+      <p class="lead">2〜4択で好きなマスコットを選んで、<br>推しランキングを作ろう。</p>
+    </div>
+
+    <div class="panel" id="resume-panel" hidden>
+      <p class="resume-text" id="resume-text"></p>
+      <div class="row">
+        <button class="btn primary" id="btn-resume">続きから再開</button>
+        <button class="btn ghost" id="btn-discard">最初からやり直す</button>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="field">
+        <div class="field-head">
+          <span class="label">対象</span>
+          <span class="hint">入れる作品と年度を選べます</span>
+        </div>
+        <div class="series-list" id="series-list"></div>
+      </div>
+      <div class="field">
+        <span class="label">比較方式</span>
+        <div class="seg" role="radiogroup">
+          <label><input type="radio" name="mode" value="4" checked><span>通常（最大4択）</span></label>
+          <label><input type="radio" name="mode" value="2"><span>2択のみ</span></label>
+        </div>
+      </div>
+      <div class="field">
+        <span class="label">ランキング人数</span>
+        <div class="seg" role="radiogroup">
+          <label><input type="radio" name="topn" value="3"><span>3人</span></label>
+          <label><input type="radio" name="topn" value="5"><span>5人</span></label>
+          <label><input type="radio" name="topn" value="10" checked><span>10人</span></label>
+        </div>
+      </div>
+      <p class="count" id="target-count"></p>
+      <button class="btn primary big" id="btn-start">始める</button>
+    </div>
+  </section>
+
+  <!-- 比較 -->
+  <section class="screen" id="screen-sort" hidden>
+    <div class="progress" id="progress" role="progressbar" aria-label="結果まで" aria-valuemin="0" aria-valuemax="100">
+      <div class="progress-head"><span class="progress-label">結果まで</span><span class="progress-pct" id="q-pct"></span></div>
+      <div class="progress-bar"><span id="progress-fill"></span></div>
+      <div class="progress-text"><span id="q-num"></span></div>
+    </div>
+    <h2 class="question" id="question">いちばん好きなのは？</h2>
+    <div class="choices" id="choices"></div>
+    <div class="sort-actions" id="actions-normal">
+      <button class="btn" id="btn-tie">同じぐらい好き</button>
+      <button class="btn" id="btn-two">2人選ぶ</button>
+    </div>
+    <div class="sort-actions" id="actions-two" hidden>
+      <button class="btn ghost" id="btn-two-cancel">キャンセル</button>
+      <button class="btn primary" id="btn-two-ok" disabled>この2人にする</button>
+    </div>
+    <div class="sort-sub">
+      <button class="link" id="btn-undo">↶ ひとつ戻る</button>
+      <button class="link" id="btn-quit">中断する</button>
+    </div>
+    <p class="kbd-hint">キーボード: 1〜4で選択 ／ Z でひとつ戻る</p>
+  </section>
+
+  <!-- 結果 -->
+  <section class="screen" id="screen-result" hidden>
+    <h2 class="result-head">RESULT</h2>
+    <div class="result-canvas-wrap"><canvas id="result-canvas"></canvas></div>
+    <div class="row center">
+      <button class="btn primary" id="btn-save">画像保存</button>
+      <button class="btn primary" id="btn-share">共有</button>
+      <button class="btn ghost" id="btn-retry">選び直す</button>
+    </div>
+    <p class="note" id="save-note" hidden></p>
+
+    <div class="panel">
+      <div class="field">
+        <span class="label">表示形式</span>
+        <div class="seg">
+          <label><input type="radio" name="layout" value="ranking" checked><span>ランキング</span></label>
+          <label><input type="radio" name="layout" value="treemap"><span>ツリーマップ</span></label>
+        </div>
+      </div>
+      <div class="field">
+        <label class="label" for="name-input">名前</label>
+        <input type="text" id="name-input" maxlength="20" placeholder="例：〇〇" autocomplete="off">
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <p>マスコットのイラストの権利は各制作者に帰属します。<br>画像の無断転載・二次配布はご遠慮ください。</p>
+</footer>
+
+<script src="data/cf.js?v=9"></script>
+<script src="data/mag.js?v=9"></script>
+<script src="js/sorter.js?v=9"></script>
+<script src="js/result.js?v=9"></script>
+<script src="js/app.js?v=9"></script>
+</body>
+</html>
