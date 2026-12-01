@@ -245,36 +245,48 @@
   }
 
   // ---------------------------------------------------------------- ツリーマップ
-  /**
-   * 合計が半分ずつになるよう、長い辺の方向に2つに分けていく。
-   * 細長い枠ができにくく、上位ほど大きく左上に来る。
-   */
-  function splitLayout(items, x, y, w, h, out = []) {
-    if (items.length === 1) {
-      out.push({ it: items[0], x, y, w, h });
-      return out;
-    }
+  /** 面積に比例した大胆な配置（squarified treemap）。上位ほど大きく左上に来る */
+  function squarify(items, x, y, w, h) {
     const total = items.reduce((s, it) => s + it.value, 0);
-    let acc = 0, k = 1, best = Infinity;
-    for (let i = 0; i < items.length - 1; i++) {
-      acc += items[i].value;
-      const diff = Math.abs(acc - total / 2);
-      if (diff < best) { best = diff; k = i + 1; }
+    const scale = (w * h) / total;
+    const nodes = items.map((it) => ({ it, area: it.value * scale }));
+    const out = [];
+    let rect = { x, y, w, h };
+    let row = [];
+    const worst = (row, side) => {
+      const s = row.reduce((a, n) => a + n.area, 0);
+      let mx = 0, mn = Infinity;
+      for (const n of row) { mx = Math.max(mx, n.area); mn = Math.min(mn, n.area); }
+      return Math.max((side * side * mx) / (s * s), (s * s) / (side * side * mn));
+    };
+    const place = (row) => {
+      const s = row.reduce((a, n) => a + n.area, 0);
+      if (rect.w >= rect.h) {
+        const cw = s / rect.h;
+        let yy = rect.y;
+        for (const n of row) {
+          const hh = n.area / cw;
+          out.push({ it: n.it, x: rect.x, y: yy, w: cw, h: hh });
+          yy += hh;
+        }
+        rect = { x: rect.x + cw, y: rect.y, w: rect.w - cw, h: rect.h };
+      } else {
+        const rh = s / rect.w;
+        let xx = rect.x;
+        for (const n of row) {
+          const ww = n.area / rh;
+          out.push({ it: n.it, x: xx, y: rect.y, w: ww, h: rh });
+          xx += ww;
+        }
+        rect = { x: rect.x, y: rect.y + rh, w: rect.w, h: rect.h - rh };
+      }
+    };
+    for (const n of nodes) {
+      const side = Math.min(rect.w, rect.h);
+      if (!row.length || worst(row.concat(n), side) <= worst(row, side)) row.push(n);
+      else { place(row); row = [n]; }
     }
-    const a = items.slice(0, k), b = items.slice(k);
-    const ratio = a.reduce((s, it) => s + it.value, 0) / total;
-    // 顔アップは正方形に近い枠がいちばんきれいに見えるので、分けたあとの枠が正方形に近くなる方向で分ける
-    const IDEAL = 1;
-    const off = (cw, ch) => Math.abs(Math.log((cw / ch) / IDEAL));
-    const vertical = Math.max(off(w * ratio, h), off(w * (1 - ratio), h)); // 左右に分ける
-    const horizontal = Math.max(off(w, h * ratio), off(w, h * (1 - ratio))); // 上下に分ける
-    if (vertical <= horizontal) {
-      splitLayout(a, x, y, w * ratio, h, out);
-      splitLayout(b, x + w * ratio, y, w * (1 - ratio), h, out);
-    } else {
-      splitLayout(a, x, y, w, h * ratio, out);
-      splitLayout(b, x, y + h * ratio, w, h * (1 - ratio), out);
-    }
+    if (row.length) place(row);
     return out;
   }
 
@@ -292,7 +304,7 @@
    * 顔アップで描く。face = [中心x, 中心y, 顔の大きさ]（立ち絵画像に対する割合）
    * 顔の大きさが枠の短い辺の FACE_ZOOM 倍になるように拡大し、顔は枠のやや上に置く
    */
-  const FACE_ZOOM = 0.62;
+  const FACE_ZOOM = 0.7;
   async function drawFace(ctx, c, face, x, y, w, h) {
     const main = await loadImage(c.image);
     if (!main) return;
@@ -319,48 +331,41 @@
   }
 
   async function drawTreemap(ctx, o, pal, f, entries, top, height) {
-    const items = entries.map((e) => ({ e, value: Math.pow(o.topN + 3 - Math.min(e.rank, o.topN), 1.15) }));
-    const rects = splitLayout(items, PAD, top, W - PAD * 2, height);
-    const gap = 8;
+    // 順位の差をはっきり出す（1位と10位で面積がおよそ5倍）
+    const items = entries.map((e) => ({ e, value: Math.pow(o.topN + 2 - Math.min(e.rank, o.topN), 1.3) }));
+    const rects = squarify(items, PAD, top, W - PAD * 2, height);
+    const gap = 6;
     for (const r of rects) {
       const e = r.it.e;
       const x = r.x + gap / 2, y = r.y + gap / 2, w = r.w - gap, h = r.h - gap;
-      const pad = Math.max(8, Math.min(w, h) * 0.05);
-      const fs = Math.max(16, Math.min(44, Math.min(w, h) * 0.11));
-      const labelH = fs * 2.35;
-      const wide = w / h > 1.15;
-
       ctx.save();
-      rr(ctx, x, y, w, h, 18); ctx.clip();
+      rr(ctx, x, y, w, h, 16); ctx.clip();
       ctx.fillStyle = pal.tint(e.c.color);
       ctx.fillRect(x, y, w, h);
 
       const face = global.FACES && global.FACES[e.c.id];
       if (face) {
-        // 顔の中心に合わせてアップにする（data/faces.js の値を使う）
+        // 顔の中心に合わせてアップにする（細い枠でも顔が中央に来る）
         await drawFace(ctx, e.c, face, x, y, w, h);
       } else {
-        // 顔の位置がないキャラは、切らずに全身を収める（下揃え・中央寄せ）
-        const im = await loadImage(e.c.image);
-        if (wide) {
-          const iw = w * 0.6;
-          drawContain(ctx, im, x + w - iw - pad, y + pad, iw, h - pad * 2);
-        } else {
-          drawContain(ctx, im, x + pad, y + pad, w - pad * 2, h - pad * 2 - labelH * 0.7);
-        }
+        drawCover(ctx, await loadImage(e.c.image), x, y, w, h);
       }
 
-      // 順位と名前（白い札）
-      const lw = Math.min(wide ? w * 0.42 : w - pad * 2, w - pad * 2);
-      const lx = x + pad, ly = y + h - pad - labelH;
-      ctx.fillStyle = 'rgba(255,255,255,.9)';
-      rr(ctx, lx, ly, lw, labelH, 12); ctx.fill();
+      // 下部を暗くして、大きな白文字で順位と名前
+      const gh = Math.min(170, h * 0.5);
+      const g = ctx.createLinearGradient(0, y + h - gh, 0, y + h);
+      g.addColorStop(0, 'rgba(0,0,0,0)');
+      g.addColorStop(1, 'rgba(0,0,0,.6)');
+      ctx.fillStyle = g;
+      ctx.fillRect(x, y + h - gh, w, gh);
+      const fs = Math.max(15, Math.min(56, Math.min(w, h) * 0.14));
+      ctx.fillStyle = '#fff';
       ctx.textAlign = 'left';
-      ctx.fillStyle = pal.accent;
-      ctx.font = font(FONTS.bold, fs * 0.82);
-      ctx.fillText(rankLabel(e.rank), lx + fs * 0.45, ly + fs * 1.02);
-      ctx.fillStyle = '#2a2530';
-      fitText(ctx, e.c.name, lx + fs * 0.45, ly + labelH - fs * 0.38, lw - fs * 0.8, fs, f, 12);
+      ctx.shadowColor = 'rgba(0,0,0,.35)';
+      ctx.shadowBlur = fs * 0.25;
+      ctx.font = font(FONTS.bold, fs * 0.9);
+      ctx.fillText(rankLabel(e.rank), x + fs * 0.35, y + h - fs * 0.45 - fs * 1.12);
+      fitText(ctx, e.c.name, x + fs * 0.35, y + h - fs * 0.4, w - fs * 0.6, fs, f, 11);
       ctx.restore();
     }
   }
