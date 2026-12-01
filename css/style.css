@@ -290,15 +290,8 @@ input[type=text]:focus { outline: none; border-color: var(--accent); }
 .btn.x-btn:hover { border-color: #0f1419; filter: brightness(1.25); }
 .note a { color: var(--accent); font-weight: 700; }
 
-/* 年度の補足（i マーク） */
-.chip-wrap { position: relative; display: inline-flex; align-items: center; gap: 4px; }
-.info {
-  width: 22px; height: 22px; padding: 0; border-radius: 50%;
-  border: 2px solid currentColor; background: var(--card); color: var(--muted);
-  font: italic 700 13px/1 Georgia, "Times New Roman", serif; cursor: help;
-  display: grid; place-items: center;
-}
-.info:hover, .info:focus-visible, .chip-wrap.open .info { color: var(--c, var(--accent)); outline: none; }
+/* 年度の補足（ボタンにカーソルを合わせると吹き出し） */
+.chip-wrap { position: relative; display: inline-flex; }
 .tip {
   position: absolute; left: 0; bottom: calc(100% + 8px); z-index: 10;
   background: #2a2530; color: #fff; font-size: 12px; font-weight: 700; line-height: 1.5;
@@ -309,9 +302,9 @@ input[type=text]:focus { outline: none; border-color: var(--accent); }
   pointer-events: none;
 }
 .tip::after {
-  content: ""; position: absolute; top: 100%; left: 18px;
+  content: ""; position: absolute; top: 100%; left: 22px;
   border: 6px solid transparent; border-top-color: #2a2530;
 }
-.chip-wrap:hover .tip, .info:focus-visible + .tip, .chip-wrap.open .tip {
+.chip-wrap:hover .tip, .chip-wrap:focus-within .tip, .chip-wrap.open .tip {
   opacity: 1; visibility: visible; transform: none;
 }

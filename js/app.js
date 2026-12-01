@@ -89,17 +89,18 @@
       label.className = 'chip';
       label.innerHTML = `<input type="checkbox" class="year" value="${g.id}" checked><span>${esc(g.name)}<span class="n">${n}</span></span>`;
       if (g.note) {
-        // 補足がある年度は i マークを付け、カーソルを合わせる（スマホはタップ）と説明を出す
+        // 補足がある年度（例: 2026年度 … 募集中）は、ボタンにカーソルを合わせると吹き出しで表示
         const wrap = document.createElement('span');
         wrap.className = 'chip-wrap';
         wrap.append(label);
-        wrap.insertAdjacentHTML('beforeend',
-          `<button type="button" class="info" aria-label="${esc(g.note)}">i</button>` +
-          `<span class="tip" role="tooltip">${esc(g.note)}</span>`);
-        wrap.querySelector('.info').addEventListener('click', (ev) => {
-          ev.stopPropagation();
-          wrap.classList.toggle('open');
-        });
+        wrap.insertAdjacentHTML('beforeend', `<span class="tip" role="tooltip">${esc(g.note)}</span>`);
+        // スマホはカーソルがないので、タップしたときに少しのあいだ表示する
+        let timer = 0;
+        wrap.addEventListener('touchstart', () => {
+          wrap.classList.add('open');
+          clearTimeout(timer);
+          timer = setTimeout(() => wrap.classList.remove('open'), 2500);
+        }, { passive: true });
         yearsEl.appendChild(wrap);
       } else {
         yearsEl.appendChild(label);
@@ -129,10 +130,6 @@
     box.sync = sync;
     seriesEl.appendChild(box);
   }
-
-  document.addEventListener('click', () => {
-    document.querySelectorAll('.chip-wrap.open').forEach((w) => w.classList.remove('open'));
-  });
 
   function selectedGroups() {
     return [...seriesEl.querySelectorAll('input.year:checked')].map((i) => i.value);
