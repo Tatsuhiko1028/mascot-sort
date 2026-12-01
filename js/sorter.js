@@ -2,13 +2,22 @@
  * 推しランキング用ソーター
  *
  * 「誰が誰より好きか」の回答を積み上げ、上位 topN 人の順位が確定するまで質問する。
- * 選択肢には毎回1人ずつ表示する（同率の人をまとめて1枚にはしない）。
  *
- * 回答の種類 (history の t)
+ * ■ 質問の組み方（少ない質問数で、自然に見えること）
+ *  質問数は固定ではなく、ベストNの順位が確定した時点で終わる。
+ *  1) 最初の一巡: まだ一度も出ていない人を、4人ずつ（端数は3人）で出す
+ *  2) 一巡後: 「上位争いの人」（まだ誰にも負けていない人）を中心に組む。
+ *     上位を決めるのに役立つ比較だけを聞くので、質問数が少なくて済む。
+ *     上位争いが4人に満たないときだけ、空いた枠を「次に上位に近い人」で埋める
+ *  3) 直前に選ばれなかった人は次の質問に出さない（選ばれた人は勝ち残りとして続けて出てよい）。
+ *     直近3問で一緒に選ばれなかった人どうしも、同じ質問には並べない
+ *  4) 1つの質問に並べるのは、まだ上下が決まっていない人どうしだけ（答えが矛盾しない）
+ *  例外: 3〜4人で「同じぐらい好き」と言われたときは、その中の2人を続けて聞き直す
+ *
+ * ■ 回答の種類 (history の t)
  *  p : 表示した中から選んだ人 > 選ばなかった人
- *      じっくりモードでは、選ばなかった人どうし（2人選んだときは選んだ2人どうしも）を続けて比べる
  *  t : 2人が同じぐらい好き → 結果で隣り合えば同率
- *  s : 3〜4人で決められない → 次から少ない人数に分けて聞く
+ *  s : 3〜4人で決められない → 次にその中の2人を聞く
  * 回答履歴から毎回状態を作り直すので、「ひとつ戻る」は履歴を1件消すだけ。
  */
 (function (global) {
@@ -30,12 +39,11 @@
   class Sorter {
     /**
      * @param {string[]} ids 対象キャラの id
-     * @param {{topN?:number, maxChoices?:number, seed?:number, history?:Array, thorough?:boolean}} opt
+     * @param {{topN?:number, maxChoices?:number, seed?:number, history?:Array}} opt
      */
     constructor(ids, opt = {}) {
       this.topN = Math.min(opt.topN || 10, ids.length);
       this.maxChoices = opt.maxChoices || 4;
-      this.thorough = opt.thorough !== false;
       this.seed = opt.seed || 1;
       const rnd = mulberry32(this.seed);
       this.ids = ids.slice();
@@ -54,14 +62,14 @@
     /** 表示中の選択肢から選ぶ (indexes は current の添字) */
     choose(indexes) {
       const shown = this.current.map((g) => g[0]);
-      this.history.push({ t: 'p', shown, picked: indexes.map((i) => shown[i]), q: this.currentSrc });
+      this.history.push({ t: 'p', shown, picked: indexes.map((i) => shown[i]) });
       this._recompute();
     }
 
     /** 「同じぐらい好き」 */
     same() {
       const shown = this.current.map((g) => g[0]);
-      this.history.push({ t: shown.length === 2 ? 't' : 's', shown, q: this.currentSrc });
+      this.history.push({ t: shown.length === 2 ? 't' : 's', shown });
       this._recompute();
     }
 
@@ -75,28 +83,22 @@
     _recompute() {
       const ids = this.ids;
       const K = this.topN;
+      const m = this.maxChoices;
+      const H = this.history;
 
       // --- 回答から「上下関係」を作る
       const worse = new Map(ids.map((id) => [id, new Set()]));
       const eq = new Set();
-      const followUps = []; // 続けて比べたい組
-      this.history.forEach((h, hi) => {
+      for (const h of H) {
         if (h.t === 'p') {
           const picked = new Set(h.picked);
-          const losers = h.shown.filter((x) => !picked.has(x));
-          for (const w of h.picked) for (const l of losers) worse.get(w).add(l);
-          if (this.thorough) {
-            if (losers.length >= 2) followUps.push({ ids: losers, max: this.maxChoices, split: false, from: hi });
-            if (h.picked.length >= 2) followUps.push({ ids: h.picked, max: 2, split: false, from: hi });
-          }
+          for (const w of h.picked) for (const l of h.shown) if (!picked.has(l)) worse.get(w).add(l);
         } else if (h.t === 't') {
           // 同率: 並びを決めるために仮の上下を付け、結果表示で同率にする
           worse.get(h.shown[0]).add(h.shown[1]);
           eq.add(pairKey(h.shown[0], h.shown[1]));
-        } else if (h.t === 's') {
-          followUps.push({ ids: h.shown, max: 2, split: true, from: hi }); // 決められないときは2人ずつ
         }
-      });
+      }
 
       // --- 推移的に「下」にいる人
       const below = new Map();
@@ -143,59 +145,86 @@
         return;
       }
 
-      // --- 次の質問
-      // 元サイトと同じ流れにする:
-      //  1) まず全員を一通り（4人ずつ）比べる
-      //  2) その後は「勝ち残りどうし」と「どこかの組の負けた人どうし」を交互に出す。
-      //     負けた人どうしは直後には出さず、待っている組の中から選ぶ
-      //  ※「同じぐらい好き」で決められなかった組だけは、すぐに2人ずつ聞き直す
-      const m = this.maxChoices;
-      const shownOnce = new Set(this.history.flatMap((h) => h.shown));
-      const pending = followUps
-        .map((f) => {
-          const cand = f.ids.filter((c) => remaining.has(c));
-          const tops = cand.filter((c) => !cand.some((d) => d !== c && below.get(d).has(c)));
-          return { tops: tops.slice(0, Math.min(m, f.max)), split: f.split, from: f.from };
-        })
-        .filter((f) => f.tops.length >= 2);
-      const byWins = (a, b) =>
-        below.get(a).size - below.get(b).size || this.order.get(a) - this.order.get(b);
-      // 人数が割り切れないときも 1人だけ余らないよう、組の人数をならす
-      const evenSlice = (list) => {
-        const groups = Math.ceil(list.length / m);
-        return list.slice(0, Math.ceil(list.length / groups));
-      };
-      const last = this.history[this.history.length - 1];
-      const lastSrc = last ? last.q : null;
-      const unplayed = frontier.filter((c) => !shownOnce.has(c)).sort(byWins);
-      const split = [...pending].reverse().find((f) => f.split);
-
-      let next = null;
-      let src = 'f';
-      if (split) {
-        next = split.tops; src = 'u';
-      } else if (unplayed.length >= 2) {
-        next = evenSlice(unplayed); src = 'r';
-      } else if (lastSrc === 'f' && pending.length) {
-        // 待っている組からランダムに1つ（回答数で決まるので「ひとつ戻る」しても同じ）
-        // 直前に答えた組の残りは、ほかに待っている組があれば後回し
-        const recent = this.history.length - 2;
-        const pool = pending.some((f) => f.from < recent) ? pending.filter((f) => f.from < recent) : pending;
-        const rnd = mulberry32(this.seed + this.history.length * 7919);
-        next = pool[Math.floor(rnd() * pool.length)].tops; src = 'u';
-      } else {
-        next = evenSlice([...frontier].sort(byWins)); src = 'f';
-      }
-      this.currentSrc = src;
-      this.current = next.map((id) => [id]);
+      this.current = this._nextQuestion({ H, m, remaining, frontier, below, above })
+        .map((id) => [id]);
 
       // --- 進捗の目安（残りの質問数を大まかに見積もる）
       const unplaced = Math.max(0, K - placedList.length - 1);
-      const perRound = this.thorough ? (m === 2 ? 1 : 2.2) : 1;
-      const rest = Math.ceil((frontier.length - 1) / (m - 1)) * perRound +
-        unplaced * (m === 2 ? 2.2 : 1.6);
-      const n = this.history.length;
+      const rest = Math.ceil((frontier.length - 1) / (m - 1)) * (m === 2 ? 1 : 1.6) +
+        unplaced * (m === 2 ? 2.2 : 1.8);
+      const n = H.length;
       this.progress = Math.min(0.97, n / (n + rest + 1));
+    }
+
+    _nextQuestion({ H, m, remaining, frontier, below, above }) {
+      const incomparable = (a, b) => !below.get(a).has(b) && !below.get(b).has(a);
+      const last = H[H.length - 1];
+
+      // 例外: 3〜4人で決められなかった直後は、その中の2人を聞き直す
+      if (last && last.t === 's') {
+        const cand = last.shown.filter((c) => remaining.has(c));
+        const pair = [];
+        for (const c of cand) if (pair.every((x) => incomparable(x, c))) pair.push(c);
+        if (pair.length >= 2) return pair.slice(0, 2);
+      }
+
+      const shownCount = new Map();
+      for (const h of H) for (const id of h.shown) shownCount.set(id, (shownCount.get(id) || 0) + 1);
+      const seen = (c) => shownCount.get(c) || 0;
+      // 回答数ごとに決まる乱数（「ひとつ戻る」しても同じ質問になる）
+      const rnd = mulberry32(this.seed + H.length * 7919);
+      const jitter = new Map([...remaining].map((c) => [c, rnd()]));
+
+      // 1) 最初の一巡: まだ出ていない人を順番に（1人だけ余らないよう人数をならす）
+      const unseen = frontier.filter((c) => seen(c) === 0)
+        .sort((a, b) => this.order.get(a) - this.order.get(b));
+      if (unseen.length >= 2) {
+        const groups = Math.ceil(unseen.length / m);
+        return unseen.slice(0, Math.ceil(unseen.length / groups));
+      }
+
+      // 2) 上位争いの人を中心に組み、空いた枠だけ「次に上位に近い人」で埋める
+      //    → 上位を決めるのに役立つ比較だけを聞くので、質問数が少なくなる
+      // 直前に「選ばれなかった人」は次に出さない（選ばれた人は勝ち残りとして続けて出てよい）
+      const recent = new Set(last ? last.shown.filter((c) => !(last.picked || []).includes(c)) : []);
+      // 最近（直近3問）同じ質問で一緒に選ばれなかった人どうしは、しばらく同じ質問に並べない
+      const lastLostQ = new Map();
+      H.forEach((h, i) => h.shown.forEach((id) => {
+        if (!(h.picked || []).includes(id)) lastLostQ.set(id, i);
+      }));
+      const togetherRecently = (a, b) => lastLostQ.has(a) &&
+        lastLostQ.get(a) === lastLostQ.get(b) && lastLostQ.get(a) >= H.length - 3;
+      const fset = new Set(frontier);
+      // 上位争いどうしは、勝ち数が近い人を組ませる（トーナメントと同じで効率がよい）
+      const tops = frontier.slice().sort((a, b) =>
+        (recent.has(a) - recent.has(b)) ||
+        (below.get(a).size - below.get(b).size) ||
+        (jitter.get(a) - jitter.get(b)));
+      const others = [...remaining].filter((c) => !fset.has(c)).sort((a, b) =>
+        (recent.has(a) - recent.has(b)) ||
+        (above.get(a).size - above.get(b).size) || // 上位に近い人を優先
+        (seen(a) - seen(b)) ||
+        (jitter.get(a) - jitter.get(b)));
+
+      const pick = (natural) => {
+        const chosen = [];
+        const add = (pool, avoidRecent) => {
+          for (const c of pool) {
+            if (chosen.length >= m) break;
+            if (chosen.includes(c)) continue;
+            if (avoidRecent && recent.has(c)) continue;
+            if (natural && chosen.some((x) => togetherRecently(x, c))) continue;
+            if (chosen.every((x) => incomparable(x, c))) chosen.push(c);
+          }
+        };
+        add(tops, natural);
+        add(others, natural);
+        return chosen;
+      };
+      let chosen = pick(true);
+      if (chosen.length < 2) chosen = pick(false);
+      // 表示位置で役割がわからないよう並びを混ぜる
+      return chosen.sort((a, b) => jitter.get(a) - jitter.get(b));
     }
   }
 
