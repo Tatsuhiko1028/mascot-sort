@@ -793,6 +793,23 @@ window.SORT_DATA["cf"] = {
     "w": 1.088,
     "h": 0.6227
    }
+  },
+  {
+   "id": "cf49",
+   "name": "桃李",
+   "group": "2026",
+   "official": true,
+   "color": "#364a56",
+   "image": "img/cf/cf49.webp",
+   "icon": "img/cf/cf49_icon.webp",
+   "autoIcon": true,
+   "faceImage": "img/cf/cf49_face.webp",
+   "faceRect": {
+    "x": 0.062,
+    "y": -0.1111,
+    "w": 1.056,
+    "h": 0.5722
+   }
   }
  ]
 };
