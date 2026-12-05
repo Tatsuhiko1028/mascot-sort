@@ -409,9 +409,8 @@
   });
 
   function shareText() {
-    const lines = sorter.ranking.slice(0, 3).map((r) =>
-      `${r.rank}位 ${r.ids.map((id) => chars.get(id).name).join('・')}`);
-    return `${prefs.name.trim() ? prefs.name.trim() + 'の' : ''}推し${data.short}\n${lines.join('\n')}\n#${data.tag}`;
+    // ランキングの中身は画像で伝わるので、文はシンプルにする
+    return `マスコットソートで、ランキングを作りました！\n#${data.tag}`;
   }
   function siteUrl() {
     // 末尾の ?s=3 は、Xが以前に保存した（画像なしの）カードを使わず読み直させるため
